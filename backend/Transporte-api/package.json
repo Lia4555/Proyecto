@@ -32,6 +32,7 @@
   },
   "devDependencies": {
     "jest": "^29.7.0",
+    "jest-html-reporters": "^4.0.0",
     "supertest": "^7.3.2"
   }
 }

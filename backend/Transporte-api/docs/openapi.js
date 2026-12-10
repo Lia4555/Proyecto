@@ -524,6 +524,7 @@ export function construirOpenApi(tablas) {
       description: 'API del sistema de transporte. La usan el panel web y la app móvil.'
     },
     servers: [
+      { url: 'http://52.22.207.110:3000', description: 'Servidor' },
       { url: 'http://localhost:3000', description: 'Desarrollo' },
       { url: '/', description: 'El mismo servidor que sirve esta página' }
     ],

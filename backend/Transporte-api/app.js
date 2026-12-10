@@ -8,6 +8,8 @@ import { authRouter } from './routers/authRouter.js';
 import { cuentasRouter } from './routers/cuentasRouter.js';
 import { reportesRouter } from './routers/reportesRouter.js';
 import { perfilRouter } from './routers/perfilRouter.js';
+import { automatizacionRouter } from './routers/automatizacionRouter.js';
+import { evaluacionesRouter } from './routers/evaluacionesRouter.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { construirOpenApi } from './docs/openapi.js';
 
@@ -39,7 +41,7 @@ export const origenesPermitidos = (process.env.FRONTEND_URL || 'http://localhost
 export function crearApp() {
   const app = express();
 
-  // Detras de un proxy (Render, Railway, Nginx...) Express necesita esto para
+  // Detras de un proxy(intermediario entre cliente y servidor ) Express necesita esto para
   // saber que la conexion original era HTTPS y poder emitir cookies "secure".
   app.set('trust proxy', 1);
 
@@ -97,6 +99,12 @@ export function crearApp() {
 
   // Reportes descargables en Excel (solo administrador)
   app.use('/api/reportes', reportesRouter);
+
+  // Centro de control: vencimientos y alertas automaticas (solo administrador)
+  app.use('/api/automatizacion', automatizacionRouter);
+
+  // Evaluaciones de servicio (listado del administrador y enlace publico del cliente)
+  app.use('/api/evaluaciones', evaluacionesRouter);
 
   tablasConfig.forEach(({ endpoint, tabla, pk }) => {
     app.use(`/api/${endpoint}`, configureGenericRouter(tabla, pk));

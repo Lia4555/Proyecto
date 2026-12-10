@@ -31,8 +31,32 @@ const FILTROS = [
   ['todos', 'Todos'],
   ['documento', 'Documentos'],
   ['licencia', 'Licencias'],
-  ['mantenimiento', 'Mantenimientos']
+  ['mantenimiento', 'Mantenimientos'],
+  ['porVencer', 'Por vencer'],
+  ['alertas', 'Alertas abiertas']
 ]
+
+// Vencimientos que muestra cada pestaña ("alertas" usa su propia lista).
+// "vencido:<tipo>" lo usan las tarjetas de vencidos: solo lo ya vencido de ese tipo.
+const filtrarVencimientos = (lista, filtro) =>
+  filtro === 'todos'
+    ? lista
+    : filtro === 'porVencer'
+      ? lista.filter((v) => v.estado !== 'vencido')
+      : filtro.startsWith('vencido:')
+        ? lista.filter((v) => v.estado === 'vencido' && v.tipo === filtro.slice('vencido:'.length))
+        : lista.filter((v) => v.tipo === filtro)
+
+// Título de la vista cuando se llega desde una tarjeta de vencidos.
+const VISTA_TARJETA = {
+  'vencido:documento': 'Documentos vencidos',
+  'vencido:licencia': 'Licencias vencidas',
+  'vencido:mantenimiento': 'Mantenimientos atrasados'
+}
+
+// Prioridad de una alerta (1 a 5) con los colores del semáforo.
+const PRIORIDAD = (p) =>
+  p >= 5 ? ['vencido', 'Urgente'] : p === 4 ? ['critico', 'Alta'] : p === 3 ? ['pronto', 'Media'] : ['aviso', 'Baja']
 
 const textoDias = (d) =>
   d < 0 ? `Hace ${-d} día${d === -1 ? '' : 's'}` : d === 0 ? 'Hoy' : `En ${d} día${d === 1 ? '' : 's'}`
@@ -87,10 +111,19 @@ export default function CentroControl() {
   }
 
   const vencimientos = useMemo(() => datos?.vencimientos || [], [datos])
+  const alertas = useMemo(() => datos?.alertas || [], [datos])
+  const verAlertas = filtro === 'alertas'
   const visibles = useMemo(
-    () => (filtro === 'todos' ? vencimientos : vencimientos.filter((v) => v.tipo === filtro)),
-    [vencimientos, filtro]
+    () => (verAlertas ? alertas : filtrarVencimientos(vencimientos, filtro)),
+    [vencimientos, alertas, filtro, verAlertas]
   )
+  const cantidadEn = (clave) => (clave === 'alertas' ? alertas.length : filtrarVencimientos(vencimientos, clave).length)
+
+  // Al pulsar una tarjeta se abre su pestaña y se baja hasta la tabla.
+  const irA = (clave) => {
+    setFiltro(clave)
+    document.getElementById('tabla-control')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   const c = datos?.conteos || {}
   const auto = datos?.automatizacion
@@ -126,20 +159,54 @@ export default function CentroControl() {
       )}
 
       <div className="kpis" aria-busy={cargando}>
-        <Kpi color="rojo" label="Documentos vencidos" valor={c.documentosVencidos} nota="SOAT, tecnomecánica, pólizas…" cargando={cargando} />
-        <Kpi color="rojo" label="Licencias vencidas" valor={c.licenciasVencidas} nota="Conductores que no pueden salir" cargando={cargando} />
-        <Kpi color="ambar" label="Mantenimientos atrasados" valor={c.mantenimientosAtrasados} nota="Fecha programada ya pasó" cargando={cargando} />
-        <Kpi color="neutro" label="Por vencer" valor={c.porVencer} nota={`${c.criticos ?? 0} en los próximos 7 días`} cargando={cargando} />
+        <Kpi
+          color="rojo"
+          label="Documentos vencidos"
+          valor={c.documentosVencidos}
+          nota="SOAT, tecnomecánica, pólizas…"
+          cargando={cargando}
+          activa={filtro === 'vencido:documento'}
+          onClick={() => irA('vencido:documento')}
+        />
+        <Kpi
+          color="rojo"
+          label="Licencias vencidas"
+          valor={c.licenciasVencidas}
+          nota="Conductores que no pueden salir"
+          cargando={cargando}
+          activa={filtro === 'vencido:licencia'}
+          onClick={() => irA('vencido:licencia')}
+        />
+        <Kpi
+          color="ambar"
+          label="Mantenimientos atrasados"
+          valor={c.mantenimientosAtrasados}
+          nota="Fecha programada ya pasó"
+          cargando={cargando}
+          activa={filtro === 'vencido:mantenimiento'}
+          onClick={() => irA('vencido:mantenimiento')}
+        />
+        <Kpi
+          color="neutro"
+          label="Por vencer"
+          valor={c.porVencer}
+          nota={`${c.criticos ?? 0} en los próximos 7 días`}
+          cargando={cargando}
+          activa={filtro === 'porVencer'}
+          onClick={() => irA('porVencer')}
+        />
         <Kpi
           color={c.alertasUrgentes ? 'rojo' : 'verde'}
           label="Alertas abiertas"
           valor={c.alertasAbiertas}
           nota={`${c.alertasUrgentes ?? 0} de prioridad alta`}
           cargando={cargando}
+          activa={verAlertas}
+          onClick={() => irA('alertas')}
         />
       </div>
 
-      <div className="card">
+      <div className="card" id="tabla-control">
         <div className="auto-estado" role="status">
           <span
             className={`punto-vivo ${!auto?.activa ? 'apagado' : ultima && !ultima.ok ? 'falla' : ''}`}
@@ -174,14 +241,18 @@ export default function CentroControl() {
                 aria-pressed={filtro === clave}
               >
                 {texto}
-                {!cargando && (
-                  <span className="chip">
-                    {clave === 'todos' ? vencimientos.length : vencimientos.filter((v) => v.tipo === clave).length}
-                  </span>
-                )}
+                {!cargando && <span className="chip">{cantidadEn(clave)}</span>}
               </button>
             ))}
           </div>
+          {VISTA_TARJETA[filtro] && (
+            <span className="vista-tarjeta" role="status">
+              Mostrando: <strong>{VISTA_TARJETA[filtro]}</strong> ({visibles.length})
+              <button type="button" className="linkbtn" onClick={() => setFiltro('todos')}>
+                Ver todos
+              </button>
+            </span>
+          )}
         </div>
 
         <div className="table-wrap">
@@ -202,9 +273,45 @@ export default function CentroControl() {
               <IconOk size={40} />
               <p className="empty-title">Todo al día</p>
               <p className="empty-text">
-                No hay documentos, licencias ni mantenimientos por vencer en esta vista.
+                {verAlertas
+                  ? 'No hay alertas abiertas.'
+                  : 'No hay documentos, licencias ni mantenimientos por vencer en esta vista.'}
               </p>
             </div>
+          ) : verAlertas ? (
+            <table className="table">
+              <caption className="sr-only">Alertas abiertas: {visibles.length}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Alerta</th>
+                  <th scope="col">Para quién</th>
+                  <th scope="col">Fecha límite</th>
+                  <th scope="col">Cuándo</th>
+                  <th scope="col">Prioridad</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibles.map((a) => {
+                  const [clase, texto] = PRIORIDAD(a.prioridad)
+                  return (
+                    <tr key={`alerta-${a.id}`}>
+                      <td>
+                        <span className="celda-principal">
+                          <span className="tipo-venc">{a.tipo}{a.automatica ? ' · automática' : ''}</span>
+                          <strong>{a.descripcion}</strong>
+                        </span>
+                      </td>
+                      <td>{a.destinatario}</td>
+                      <td>{a.fecha ? fechaCorta(a.fecha) : '—'}</td>
+                      <td>{a.dias === null || a.dias === undefined ? '—' : textoDias(a.dias)}</td>
+                      <td>
+                        <span className={`semaforo ${clase}`}>{texto}</span>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
           ) : (
             <table className="table">
               <caption className="sr-only">Vencimientos próximos: {visibles.length}</caption>
@@ -255,12 +362,25 @@ export default function CentroControl() {
   )
 }
 
-function Kpi({ color, label, valor, nota, cargando }) {
-  return (
-    <div className={`kpi ${color}`}>
+// Con onClick la tarjeta es un botón que abre su pestaña en la tabla.
+function Kpi({ color, label, valor, nota, cargando, onClick, activa }) {
+  const contenido = (
+    <>
       <span className="kpi-label">{label}</span>
       <span className="kpi-valor">{cargando && valor === undefined ? '…' : valor ?? 0}</span>
       <span className="kpi-nota">{nota}</span>
-    </div>
+    </>
+  )
+  if (!onClick) return <div className={`kpi ${color}`}>{contenido}</div>
+  return (
+    <button
+      type="button"
+      className={`kpi kpi-boton ${color} ${activa ? 'activa' : ''}`}
+      onClick={onClick}
+      aria-pressed={activa}
+      title={`Ver ${label.toLowerCase()} en la tabla`}
+    >
+      {contenido}
+    </button>
   )
 }

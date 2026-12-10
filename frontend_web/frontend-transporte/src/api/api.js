@@ -1,8 +1,8 @@
 import axios from 'axios'
 import { limpiarUsuario } from '../lib/session.js'
 
-// URL base del backend (sale del archivo .env). Si no existe, usa localhost:3000.
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
+// URL base del backend (sale del archivo .env). Si no existe, usa 52.22.207.110:3000.
+const API_URL = import.meta.env.VITE_API_URL || 'http://52.22.207.110:3000/api'
 
 // Evento propio que dispara la app cuando el servidor invalida la sesión.
 // App.jsx lo escucha y vuelve al login SIN recargar la página.
