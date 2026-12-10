@@ -316,7 +316,17 @@ api.defaults.adapter = async (config) => {
         alertasAbiertas: 7,
         alertasUrgentes: 3
       },
-      vencimientos: vencimientosDemo
+      vencimientos: vencimientosDemo,
+      alertas: vencimientosDemo.map((v) => ({
+        id: v.id,
+        tipo: v.tipo === 'licencia' ? 'Licencia por vencer' : v.tipo === 'mantenimiento' ? 'Mantenimiento programado' : 'Documento por vencer',
+        descripcion: `${v.titulo} · ${v.referencia}`,
+        destinatario: v.tipo === 'licencia' ? v.referencia : 'Administrador',
+        fecha: v.fecha,
+        dias: v.dias,
+        prioridad: { vencido: 5, critico: 4, pronto: 3, aviso: 2 }[v.estado],
+        automatica: true
+      }))
     })
   }
 

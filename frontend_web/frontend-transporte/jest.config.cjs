@@ -3,6 +3,17 @@ module.exports = {
   testEnvironment: 'jsdom',
   // Lista cada prueba con su nombre (√ / ×) en vez de solo el resumen.
   verbose: true,
+  // Además de la consola, deja un informe en jest_html_reporters.html
+  // (en esta carpeta). Se abre con: start jest_html_reporters.html
+  reporters: [
+    'default',
+    ['jest-html-reporters', {
+      publicPath: '<rootDir>',
+      filename: 'jest_html_reporters.html',
+      pageTitle: "D' VIAJE · Pruebas unitarias del frontend",
+      inlineSource: true
+    }]
+  ],
   roots: ['<rootDir>/src'],
   testMatch: ['<rootDir>/src/tests/**/*.test.{js,jsx}'],
   setupFilesAfterEnv: ['<rootDir>/src/tests/setupTests.js'],

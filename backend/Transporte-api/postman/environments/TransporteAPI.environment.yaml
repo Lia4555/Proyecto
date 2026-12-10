@@ -3,7 +3,7 @@ values:
   - key: auth_token
     value: ''
   - key: baseUrl
-    value: 'http://localhost:3000/api'
+    value: 'http://52.22.207.110:3000/api'
   - key: correo
     value: liaadmin@gmail.com
   - key: contrasena

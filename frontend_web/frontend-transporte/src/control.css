@@ -32,6 +32,27 @@
 .kpi.verde { border-top-color: var(--verde); }
 .kpi.neutro { border-top-color: var(--vino); }
 
+/* Tarjetas que abren su pestaña en la tabla */
+.kpi-boton {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.kpi-boton:hover { border-color: var(--salmon); transform: translateY(-1px); }
+.kpi-boton:focus-visible { outline: 2px solid var(--vino); outline-offset: 2px; }
+.kpi-boton.activa { border-color: var(--vino); box-shadow: 0 0 0 1px var(--vino), var(--sombra-1); }
+
+/* Aviso de la vista abierta desde una tarjeta de vencidos */
+.vista-tarjeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.vista-tarjeta strong { color: var(--tinta); }
+
 /* ---- Semáforo de vencimientos --------------------------------- */
 .semaforo {
   display: inline-flex;

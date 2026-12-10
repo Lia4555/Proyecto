@@ -14,6 +14,7 @@ if (faltantes.length) {
 const { crearApp, tablasConfig, origenesPermitidos } = await import('./app.js');
 const { supabase } = await import('./config/supabase.js');
 const { cookieOptions } = await import('./config/cookies.js');
+const { iniciarAutomatizacion } = await import('./controllers/automatizacionController.js');
 
 const app = crearApp();
 const PORT = process.env.PORT || 3000;
@@ -38,4 +39,8 @@ app.listen(PORT, async () => {
   console.log(` Documentacion de la API: http://localhost:${PORT}/api-docs`);
   console.log(` Cookies: httpOnly, sameSite=${cookieOptions.sameSite}, secure=${cookieOptions.secure}`);
   await verificarConexionSupabase();
+
+  // Revision periodica de vencimientos y alertas (AUTOMATIZACION_MIN=0 la apaga).
+  const auto = iniciarAutomatizacion();
+  console.log(auto.activa ? ` Automatizacion: revision cada ${auto.intervaloMin} min` : ' Automatizacion: desactivada');
 });

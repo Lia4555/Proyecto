@@ -93,6 +93,12 @@ class Consulta {
     return this;
   }
 
+  // .is('col', null): la columna esta vacia (null o sin definir).
+  is(col, valor) {
+    this.filtros.push((f) => (valor === null ? f[col] === null || f[col] === undefined : f[col] === valor));
+    return this;
+  }
+
   in(col, valores) {
     const lista = valores.map(String);
     this.filtros.push((f) => lista.includes(String(f[col])));
@@ -163,7 +169,9 @@ class Consulta {
   }
 
   ejecutar() {
-    const errorForzado = this.bd.fallos[this.tabla];
+    const errorForzado =
+      this.bd.fallos[this.tabla] ??
+      (this.operacion !== 'select' ? this.bd.fallosAlEscribir[this.tabla] : undefined);
     if (errorForzado) return { data: null, error: errorForzado, count: null };
 
     let resultado;
@@ -242,6 +250,9 @@ export function crearSupabaseFalso() {
     tablas: {},
     // Errores forzados por tabla: bd.fallos.servicios = { message: '...' }
     fallos: {},
+    // Igual, pero solo en insert/update/delete: las lecturas siguen
+    // funcionando (ej. una llave foranea que la base rechaza al insertar).
+    fallosAlEscribir: {},
     siguienteId(tabla, pk) {
       const max = (this.tablas[tabla] ?? []).reduce((m, f) => Math.max(m, Number(f[pk]) || 0), 0);
       return max + 1;
@@ -250,6 +261,7 @@ export function crearSupabaseFalso() {
     cargar(datos) {
       this.tablas = structuredClone(datos);
       this.fallos = {};
+      this.fallosAlEscribir = {};
     }
   };
 
